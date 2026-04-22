@@ -58,9 +58,17 @@ export default function CheckoutSuccessPage() {
                 <ul className="mt-2 space-y-1 text-sm text-[var(--color-ink)]">
                   {order.items.map((item) => (
                     <li key={item.cartItemId}>
-                      {item.quantity}x custom bouquet · {item.bouquet.items.length} stems
-                      {item.bouquet.wrap ? ` · ${item.bouquet.wrap.name}` : ""}
-                      {item.bouquet.ribbon ? ` · ${item.bouquet.ribbon.name}` : ""}
+                      {item.type === "custom-bouquet" ? (
+                        <>
+                          {item.quantity}x custom bouquet · {item.bouquet.items.length} stems
+                          {item.bouquet.wrap ? ` · ${item.bouquet.wrap.name}` : ""}
+                          {item.bouquet.ribbon ? ` · ${item.bouquet.ribbon.name}` : ""}
+                        </>
+                      ) : (
+                        <>
+                          {item.quantity}x {item.product.name}
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
