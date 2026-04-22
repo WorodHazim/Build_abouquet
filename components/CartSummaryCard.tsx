@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { BouquetMiniPreview } from "@/components/BouquetMiniPreview";
+import { BouquetThumbnail } from "@/components/BouquetThumbnail";
 import type { CartItem } from "@/store/cartStore";
 
 type CartSummaryCardProps = {
@@ -112,17 +112,18 @@ export function CartSummaryCard({
   }
 
   const bouquet = item.bouquet;
-  const wrapName = bouquet.wrap?.name ?? null;
-  const ribbonName = bouquet.ribbon?.name ?? null;
+  const wrapId = bouquet.wrap?.id ?? null;
+  const holderId = bouquet.holder?.id ?? null;
 
   return (
     <article className="rounded-2xl bg-white/90 p-4 shadow-[0_18px_48px_-24px_rgba(26,23,20,0.24)] ring-1 ring-black/[0.05] sm:p-5">
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="md:w-[220px]">
-          <BouquetMiniPreview
+          <BouquetThumbnail
             items={bouquet.items}
-            wrapName={wrapName}
-            ribbonName={ribbonName}
+            wrapId={wrapId}
+            holderId={holderId}
+            arrangementMode={bouquet.arrangementMode}
           />
         </div>
 

@@ -1,172 +1,75 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import type { BouquetCanvasItem } from "@/store/bouquetStore";
+
+import { toPng } from "html-to-image";
+import { BouquetRender } from "./BouquetRender";
+import type { ProductItem } from "@/data/products";
 
 type BouquetPreviewModalProps = {
   open: boolean;
   onClose: () => void;
   items: BouquetCanvasItem[];
-  wrapName?: string | null;
-  ribbonName?: string | null;
+  wrapProduct?: ProductItem;
+  holderProduct?: ProductItem;
+  ribbonProduct?: ProductItem;
   arrangementMode?: "wrap" | "holder";
-  wrapImage?: string | null;
-  holderBackImage?: string | null;
-  holderFrontImage?: string | null;
 };
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const el = new window.Image();
-    el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error(`image load failed: ${src}`));
-    el.src = src;
-  });
-}
-
-async function composePreview({
-  items,
-  arrangementMode,
-  wrapImage,
-  holderBackImage,
-  holderFrontImage,
-}: {
-  items: BouquetCanvasItem[];
-  arrangementMode: "wrap" | "holder";
-  wrapImage?: string | null;
-  holderBackImage?: string | null;
-  holderFrontImage?: string | null;
-}): Promise<string> {
-  const width = 900;
-  const height = 1200;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-
-  const gradient = ctx.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, "#fffaf3");
-  gradient.addColorStop(1, "#efe8dc");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, width, height);
-
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.fillRect(90, 120, width - 180, height - 220);
-
-  ctx.shadowColor = "rgba(30,20,10,0.12)";
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 10;
-
-  const stageX = 90;
-  const stageY = 120;
-  const stageW = width - 180;
-  const stageH = height - 220;
-
-  if (arrangementMode === "holder" && holderBackImage) {
-    const holderBack = await loadImage(holderBackImage);
-    const drawW = stageW * 0.74;
-    const drawH = (holderBack.height / holderBack.width) * drawW;
-    const drawX = stageX + stageW / 2 - drawW / 2;
-    const drawY = stageY - 120;
-
-    ctx.drawImage(holderBack, drawX, drawY, drawW, drawH);
-  }
-
-  if (arrangementMode === "wrap" && wrapImage) {
-    const wrap = await loadImage(wrapImage);
-    const drawW = stageW * 0.8;
-    const drawH = (wrap.height / wrap.width) * drawW;
-    const drawX = stageX + stageW / 2 - drawW / 2;
-    const drawY = stageY + stageH * 0.08;
-
-    ctx.drawImage(wrap, drawX, drawY, drawW, drawH);
-  }
-
-  const sorted = [...items].sort((a, b) => a.zIndex - b.zIndex);
-
-  for (const item of sorted) {
-    const img = await loadImage(item.image);
-
-    const renderedX = item.position.x;
-    const renderedY =
-      arrangementMode === "holder" ? item.position.y - 18 : item.position.y;
-    const renderedScale =
-      arrangementMode === "holder" ? item.scale * 0.78 : item.scale;
-
-    const x = (renderedX / 100) * stageW + stageX;
-    const y = (renderedY / 100) * stageH + stageY;
-    const size = 130 * renderedScale;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate((item.rotation * Math.PI) / 180);
-    if (item.flipX) ctx.scale(-1, 1);
-    ctx.drawImage(img, -size / 2, -size / 2, size, size);
-    ctx.restore();
-  }
-
-  if (arrangementMode === "holder" && holderFrontImage) {
-    const holderFront = await loadImage(holderFrontImage);
-    const drawW = stageW * 0.74;
-    const drawH = (holderFront.height / holderFront.width) * drawW;
-    const drawX = stageX + stageW / 2 - drawW / 2;
-    const drawY = stageY - 120;
-
-    ctx.drawImage(holderFront, drawX, drawY, drawW, drawH);
-  }
-
-  return canvas.toDataURL("image/png");
-}
 
 export function BouquetPreviewModal({
   open,
   onClose,
   items,
-  wrapName,
-  ribbonName,
+  wrapProduct,
+  holderProduct,
+  ribbonProduct,
   arrangementMode = "wrap",
-  wrapImage,
-  holderBackImage,
-  holderFrontImage,
 }: BouquetPreviewModalProps) {
   const [image, setImage] = useState<string>("");
+  const renderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setImage("");
+      return;
+    }
 
     let cancelled = false;
 
-    composePreview({
-      items,
-      arrangementMode,
-      wrapImage,
-      holderBackImage,
-      holderFrontImage,
-    }).then((url) => {
-      if (!cancelled) setImage(url);
-    });
+    // Small delay to ensure images have loaded in the DOM before snapshotting
+    const timer = setTimeout(() => {
+      if (renderRef.current) {
+        toPng(renderRef.current, { cacheBust: true })
+          .then((dataUrl) => {
+            if (!cancelled) setImage(dataUrl);
+          })
+          .catch((err) => {
+            console.error("Failed to generate preview image", err);
+          });
+      }
+    }, 500);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [
-    open,
-    items,
-    arrangementMode,
-    wrapImage,
-    holderBackImage,
-    holderFrontImage,
-  ]);
+  }, [open, items, arrangementMode, wrapProduct, holderProduct]);
+
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const stemCount = useMemo(() => items.length, [items.length]);
 
-  if (!open) return null;
+  if (!mounted || !open) return null;
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4">
+  return createPortal(
+    <div className="fixed inset-0 flex items-center justify-center bg-black/45 p-4" style={{ zIndex: 99999 }}>
       <div className="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/10">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -178,8 +81,8 @@ export function BouquetPreviewModal({
             </p>
             <p className="text-xs text-[var(--color-muted)]">
               {stemCount} stems
-              {wrapName ? ` · ${wrapName}` : ""}
-              {ribbonName ? ` · ${ribbonName}` : ""}
+              {wrapProduct ? ` · ${wrapProduct.name}` : ""}
+              {ribbonProduct ? ` · ${ribbonProduct.name}` : ""}
               {arrangementMode === "holder" ? " · Holder" : ""}
             </p>
           </div>
@@ -196,15 +99,27 @@ export function BouquetPreviewModal({
         <div className="mt-4 overflow-hidden rounded-xl bg-[var(--color-canvas)]/90 p-2 ring-1 ring-[var(--color-line)]">
           <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-lg bg-white">
             {!image ? (
-              <div className="flex h-full items-center justify-center text-sm text-[var(--color-muted)]">
-                Rendering preview...
+              <div className="flex flex-col h-full items-center justify-center text-sm text-[var(--color-muted)]">
+                <p className="z-[100] relative drop-shadow-md">Rendering preview...</p>
+                {/* Hidden container for rendering */}
+                <div className="absolute top-[-9999px] left-[-9999px]">
+                  <BouquetRender
+                    ref={renderRef}
+                    items={items}
+                    wrapProduct={wrapProduct}
+                    holderProduct={holderProduct}
+                    arrangementMode={arrangementMode}
+                    interactive={false}
+                    exportMode={true}
+                  />
+                </div>
               </div>
             ) : (
               <Image
                 src={image}
                 alt="Bouquet preview"
                 fill
-                className="object-cover"
+                className="object-contain"
               />
             )}
           </div>
@@ -228,6 +143,7 @@ export function BouquetPreviewModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

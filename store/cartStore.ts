@@ -10,7 +10,9 @@ export type CartBouquetItem = {
   bouquet: {
     items: BouquetCanvasItem[];
     wrap: ProductItem | null;
+    holder: ProductItem | null;
     ribbon: ProductItem | null;
+    arrangementMode: "wrap" | "holder";
     totalPrice: number;
     generatedMessage?: string;
     aiReasoning?: string;

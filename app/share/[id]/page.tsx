@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
-import { BouquetMiniPreview } from "@/components/BouquetMiniPreview";
+import { BouquetThumbnail } from "@/components/BouquetThumbnail";
 import type { BouquetCanvasItem } from "@/store/bouquetStore";
 import { decodeSharePayload } from "@/lib/wowFeatures";
 
 type SharePayload = {
   items: BouquetCanvasItem[];
   wrapId: string | null;
+  holderId?: string | null;
   ribbonId: string | null;
+  arrangementMode?: "wrap" | "holder";
   generatedMessage?: string | null;
   aiReasoning?: string;
 };
@@ -41,11 +43,13 @@ export default function SharePage() {
         <p className="mt-2 text-sm text-[var(--color-muted)]">
           Social preview from Build a Bouquet.
         </p>
-        <div className="mt-6">
-          <BouquetMiniPreview
+        <div className="mt-6 flex justify-center">
+          <BouquetThumbnail
             items={payload.items ?? []}
-            wrapName={payload.wrapId ?? undefined}
-            ribbonName={payload.ribbonId ?? undefined}
+            wrapId={payload.wrapId}
+            holderId={payload.holderId}
+            arrangementMode={payload.arrangementMode}
+            scale={0.3}
           />
         </div>
         {payload.generatedMessage ? (

@@ -33,6 +33,8 @@ export function BuilderControlsPanel() {
   const router = useRouter();
   const canvasItems = useBouquetStore((s) => s.canvasItems);
   const wrapId = useBouquetStore((s) => s.wrapId);
+  const holderId = useBouquetStore((s) => s.holderId);
+  const arrangementMode = useBouquetStore((s) => s.arrangementMode);
   const ribbonId = useBouquetStore((s) => s.ribbonId);
   const selectedItemId = useBouquetStore((s) => s.selectedItemId);
   const totalPrice = useBouquetStore((s) => s.totalPrice);
@@ -59,9 +61,8 @@ export function BuilderControlsPanel() {
   const [cardNote, setCardNote] = useState("");
 
   const wrap = wrapId ? getProductById(wrapId) : undefined;
+  const holder = holderId ? getProductById(holderId) : undefined;
   const ribbon = ribbonId ? getProductById(ribbonId) : undefined;
-  const arrangementMode = useBouquetStore((s) => s.arrangementMode);
-
   const wrapProduct = wrap;
   const ribbonProduct = ribbon;
   const stemsSubtotal = canvasItems.reduce((a, f) => a + f.price, 0);
@@ -120,7 +121,9 @@ export function BuilderControlsPanel() {
     const payload = {
       items: canvasItems,
       wrapId,
+      holderId,
       ribbonId,
+      arrangementMode,
       generatedMessage,
       aiReasoning: aiResult?.reasoning,
     };
@@ -417,7 +420,9 @@ export function BuilderControlsPanel() {
               bouquet: {
                 items: canvasItems,
                 wrap: wrap ?? null,
+                holder: holder ?? null,
                 ribbon: ribbon ?? null,
+                arrangementMode,
                 totalPrice,
                 generatedMessage: generatedMessage ?? undefined,
                 aiReasoning: aiResult?.reasoning,
@@ -538,20 +543,10 @@ export function BuilderControlsPanel() {
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         items={canvasItems}
-        wrapName={wrapProduct?.name ?? null}
-        ribbonName={ribbonProduct?.name ?? null}
+        wrapProduct={wrap}
+        holderProduct={holder}
+        ribbonProduct={ribbon}
         arrangementMode={arrangementMode}
-        wrapImage={wrapProduct?.image ?? null}
-        holderBackImage={
-          arrangementMode === "holder"
-            ? "/images/holders/just-for-you-holder-back.png"
-            : null
-        }
-        holderFrontImage={
-          arrangementMode === "holder"
-            ? "/images/holders/just-for-you-holder-front.png"
-            : null
-        }
       />
     </>
   );
