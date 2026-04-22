@@ -1,10 +1,10 @@
 "use client";
 
-import type { CartBouquetItem } from "@/store/cartStore";
+import type { CartItem } from "@/store/cartStore";
 import { DELIVERY_FEE, cartSubtotal } from "@/lib/pricing";
 
 type OrderReviewProps = {
-  items: CartBouquetItem[];
+  items: CartItem[];
 };
 
 function money(n: number) {
@@ -37,17 +37,29 @@ export function OrderReview({ items }: OrderReviewProps) {
       <div className="mt-4 space-y-3">
         {items.map((item) => (
           <div key={item.cartItemId} className="rounded-xl bg-[var(--color-canvas)]/80 p-3">
-            <p className="text-sm font-medium text-[var(--color-ink)]">Custom bouquet x{item.quantity}</p>
-            <p className="text-xs text-[var(--color-muted)]">
-              {item.bouquet.items.length} stems
-              {item.bouquet.wrap ? ` · ${item.bouquet.wrap.name}` : ""}
-              {item.bouquet.ribbon ? ` · ${item.bouquet.ribbon.name}` : ""}
-            </p>
-            {item.bouquet.generatedMessage ? (
-              <p className="mt-2 line-clamp-3 text-xs text-[var(--color-muted)]">
-                {item.bouquet.generatedMessage}
-              </p>
-            ) : null}
+            {item.type === "custom-bouquet" ? (
+              <>
+                <p className="text-sm font-medium text-[var(--color-ink)]">Custom bouquet x{item.quantity}</p>
+                <p className="text-xs text-[var(--color-muted)]">
+                  {item.bouquet.items.length} stems
+                  {item.bouquet.wrap ? ` · ${item.bouquet.wrap.name}` : ""}
+                  {item.bouquet.ribbon ? ` · ${item.bouquet.ribbon.name}` : ""}
+                  {item.bouquet.holder ? ` · ${item.bouquet.holder.name}` : ""}
+                </p>
+                {item.bouquet.generatedMessage ? (
+                  <p className="mt-2 line-clamp-3 text-xs text-[var(--color-muted)]">
+                    {item.bouquet.generatedMessage}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-[var(--color-ink)]">{item.product.name} x{item.quantity}</p>
+                <p className="text-xs text-[var(--color-muted)]">
+                  {item.type === "ready-bouquet" ? "Ready bouquet" : "Carefully boxed"}
+                </p>
+              </>
+            )}
           </div>
         ))}
       </div>

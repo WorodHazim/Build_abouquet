@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authedFetch } from "@/lib/authedFetch";
-import type { CartBouquetItem, Order } from "@/store/cartStore";
+import type { CartItem, Order } from "@/store/cartStore";
 import { useCartStore } from "@/store/cartStore";
 import { DELIVERY_FEE, cartSubtotal } from "@/lib/pricing";
 
 type CheckoutFormProps = {
-  items: CartBouquetItem[];
+  items: CartItem[];
 };
 
 type FormState = {
@@ -44,7 +44,10 @@ export function CheckoutForm({ items }: CheckoutFormProps) {
 
   const subtotal = useMemo(() => cartSubtotal(items), [items]);
   const total = subtotal + DELIVERY_FEE;
-  const defaultCardMessage = items.find((i) => i.bouquet.generatedMessage)?.bouquet.generatedMessage ?? "";
+  const defaultCardMessage = items.reduce<string>((acc, i) => {
+    if (i.type === "custom-bouquet" && i.bouquet.generatedMessage) return i.bouquet.generatedMessage;
+    return acc;
+  }, "");
 
   const [form, setForm] = useState<FormState>({
     fullName: "",
