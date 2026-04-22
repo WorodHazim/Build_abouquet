@@ -1,0 +1,7 @@
+export type CartFlowerItem = {
+  cartItemId: string;
+  createdAt: string;
+  type: "flower";
+  product: ProductItem;
+  quantity: number;
+};
